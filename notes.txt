@@ -1,0 +1,3 @@
+Fortran looks to be faster than c 
+but if c is complied with -O3 or -Ofast it can be as fast as fortran
+I should also opt for mpi and not openmp as it is more scalable 
