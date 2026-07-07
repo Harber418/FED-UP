@@ -80,12 +80,12 @@ return external_potential;
 
 vector<double> minimization (vector<double> density, vector<double> external_potential,double tollarance,double dx,double b){
 double old = 1000;
-float step = 0.1;
-    for (int i =0;i<1000;i++){
+float step = 0.01;
+    for (int i =0;i<10000;i++){
         double free_energy =F_ideal(density, dx) + F_external( density, external_potential, dx);
         double diff =   old-free_energy;
         if (diff <= tollarance){
-            printf("tollarance has been achived");
+            printf("tollarance has been achived \n");
             break;
         }
 
@@ -109,10 +109,10 @@ return density;
 int main (){
     double  epsilon=1.8;
     double sigma=2.7;
-    double tollarance = 1e-6;
-    int grid_points = 1000;
+    double tollarance = 1e-7;
+    int grid_points = 1000000;
     //to find the difference between two grid points 
-    double grid_max = 15;
+    double grid_max = 12;
     double dx = grid_max/(grid_points-1);
     vector<double> grid;
     for (double x = 0.0; x <= grid_max; x += dx) {
@@ -133,6 +133,7 @@ int main (){
         double lj_i = lennard_johns(sigma, epsilon, 0,i,dx);
         external_potential.push_back(lj_i); 
     }
+    //external_potential[500000]=1;
     printf("the ext potential size is %d \n", (int)external_potential.size());
 
 
