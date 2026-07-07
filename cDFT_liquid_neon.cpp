@@ -24,14 +24,19 @@ return diff *dx;
 }
 
 double lennard_johns(double sigma,double epsilon, int i , int j,double dx){
+
 double r = Euclidean_distance( dx,  i, j);
 double potential;
-if (r<2.2)
+if (r<2.2){
     potential = 100;
+}
+else if (r> (3*sigma)){
+    potential = 0;}
 
-double base = sigma/r;
-double x = pow(base, 6) ;
-potential = 4*epsilon*(pow(x,2)-x);
+else {
+    double base = sigma/r;
+    double x = pow(base, 6);
+    potential = 4*epsilon*(pow(x,2)-x);}
 return potential;
 }
 
@@ -42,7 +47,7 @@ return potential;
 double F_ideal (vector<double> density ,double dx){
 // dx/b * sum of all grid point ni(ln(ni)-1)
 double total=0.0; 
-for (int i = 0; i<= density.size(); i++){
+for (int i = 0; i< density.size(); i++){
 total += density[i]*(log(density[i])-1);
 }
 return total*dx/b;
@@ -51,7 +56,7 @@ return total*dx/b;
 double F_external (vector<double> density,vector<double> external_potential,double dx){
 // dx *sum of all grid point vi * ni 
 double total=0.0;
-for (int i = 0; i<= density.size(); i++){
+for (int i = 0; i< density.size(); i++){
 total += density[i]*external_potential[i];
 }
 return total*dx;
@@ -63,24 +68,48 @@ vector<double> derivative_F_id (vector<double> density,double b){
 // d/dn of n(ln(n)-1) is just ln(n) with dx being removed to procuce a continuous functional 
 vector<double> gradiant;
 for (int i = 0; i<= density.size(); i++){
-    gradiant[i] = log(density[i])/b;
+    gradiant.push_back(log(density[i])/b);
 }
 return gradiant;
 }
 
-vector<double> derivative_F_ext (vector<double> density,double b){
+vector<double> derivative_F_ext (vector<double> external_potential){
 // this is just simply the external potential 
-vector<double> gradiant;
-for (int i = 0; i<= density.size(); i++){
-    gradiant[i] = log(density[i])/b;
-}
-return gradiant;
+return external_potential;
 }
 
+vector<double> minimization (vector<double> density, vector<double> external_potential,double tollarance,double dx,double b){
+double old = 1;
+float step = 0.1;
+for (int i =0;i<500;i++){
+    double free_energy =F_ideal(density, dx) + F_external( density, external_potential, dx);
+    double diff = free_energy - old;
+    if (diff <= tollarance){
+        printf("tollarance has been achived");
+        break;
+    }
+
+    else
+        {
+        old = free_energy;
+        printf("iteration %d with free energy %d \n",i,free_energy);
+        vector<double> grad_id = derivative_F_id (density, b);
+        vector<double> grad_ext = derivative_F_ext (external_potential);
+        for (int i = 0; i < density.size(); i++) {
+            density[i] -= step * (grad_id[i] + grad_ext[i]);
+            if (density[i]<=0){
+                density[i]=0.001;}
+        }
+    }
+
+    return density;
+}
+
+}
 
 int main (){
-    float epsilon=1.8;
-    float sigma=2.7;
+    double  epsilon=1.8;
+    double sigma=2.7;
     int grid_points = 1000;
     //to find the difference between two grid points 
     double grid_max = 15;
@@ -89,22 +118,24 @@ int main (){
     for (double x = 0.0; x <= grid_max; x += dx) {
         grid.push_back(x); 
     }
+    printf("the grid size is %d \n", grid.size());
 
     //the density (with initial guess 1)
     vector<double> density;
     for (double x = 0.0; x <= grid_max; x += dx) {
-        grid.push_back(1); 
+        density.push_back(1); 
     }
-
+    printf("the dennsity size is %d \n", density.size());
     //now we set the external potenetial with 1 and the origin
     vector<double> external_potential;
-    external_potential.push_back(1);
-    for (double i = 0; i <= grid_points; i ++) {
+    external_potential.push_back(100);
+    for (double i = 1; i <= grid_points; i ++) {
         double lj_i = lennard_johns(sigma, epsilon, 0,i,dx);
         external_potential.push_back(lj_i); 
     }
+    printf("the ext potential size is %d \n", external_potential.size());
 
 
-
+    //
     return 0;
 }
