@@ -24,26 +24,63 @@ return diff *dx;
 }
 
 double lennard_johns(double sigma,double epsilon, int i , int j,double dx){
-    double r = Euclidean_distance( dx,  i, j);
-    double base = sigma/r;
-    double x = pow(base, 6) ;
-    return 4*epsilon*(pow(x,2)-x);
+double r = Euclidean_distance( dx,  i, j);
+double potential;
+if (r<2.2)
+    potential = 100;
+
+double base = sigma/r;
+double x = pow(base, 6) ;
+potential = 4*epsilon*(pow(x,2)-x);
+return potential;
 }
 
-double F_ideal (vector<double> grid,double dx){
+//==========================================================================================
+//for the Helmholtz free energy functional 
+//F-tot = f_ideal + f_external 
+//==========================================================================================
+double F_ideal (vector<double> density ,double dx){
 // dx/b * sum of all grid point ni(ln(ni)-1)
-double total; 
-for (int i = 0; i< 1000; i++){
-total += grid[i]*log(grid[i]-1);
+double total=0.0; 
+for (int i = 0; i<= density.size(); i++){
+total += density[i]*(log(density[i])-1);
 }
 return total*dx/b;
 }
 
+double F_external (vector<double> density,vector<double> external_potential,double dx){
+// dx *sum of all grid point vi * ni 
+double total=0.0;
+for (int i = 0; i<= density.size(); i++){
+total += density[i]*external_potential[i];
+}
+return total*dx;
+}
+//==========================================================================================
+//for the gradiant we take take the derivatives
+//==========================================================================================
+vector<double> derivative_F_id (vector<double> density,double b){
+// d/dn of n(ln(n)-1) is just ln(n) with dx being removed to procuce a continuous functional 
+vector<double> gradiant;
+for (int i = 0; i<= density.size(); i++){
+    gradiant[i] = log(density[i])/b;
+}
+return gradiant;
+}
+
+vector<double> derivative_F_ext (vector<double> density,double b){
+// this is just simply the external potential 
+vector<double> gradiant;
+for (int i = 0; i<= density.size(); i++){
+    gradiant[i] = log(density[i])/b;
+}
+return gradiant;
+}
 
 
 int main (){
-    float epsilon;
-    float sigma;
+    float epsilon=1.8;
+    float sigma=2.7;
     int grid_points = 1000;
     //to find the difference between two grid points 
     double grid_max = 15;
@@ -51,16 +88,23 @@ int main (){
     vector<double> grid;
     for (double x = 0.0; x <= grid_max; x += dx) {
         grid.push_back(x); 
+    }
 
-
-    //for the Helmholtz free energy functional 
-    //F-tot = f_ideal + f_external 
-    double f_ideal ; // dx/b * sum of all grid point ni(ln(ni)-1)
-
-    double f_external; // dx *sum of all grid point vi ni 
-    vector<double> density ;
+    //the density (with initial guess 1)
+    vector<double> density;
     for (double x = 0.0; x <= grid_max; x += dx) {
-        density.push_back(x); 
+        grid.push_back(1); 
+    }
+
+    //now we set the external potenetial with 1 and the origin
+    vector<double> external_potential;
+    external_potential.push_back(1);
+    for (double i = 0; i <= grid_points; i ++) {
+        double lj_i = lennard_johns(sigma, epsilon, 0,i,dx);
+        external_potential.push_back(lj_i); 
+    }
 
 
+
+    return 0;
 }
