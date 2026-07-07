@@ -67,7 +67,7 @@ return total*dx;
 vector<double> derivative_F_id (vector<double> density,double b){
 // d/dn of n(ln(n)-1) is just ln(n) with dx being removed to procuce a continuous functional 
 vector<double> gradiant;
-for (int i = 0; i<= density.size(); i++){
+for (int i = 0; i< density.size(); i++){
     gradiant.push_back(log(density[i])/b);
 }
 return gradiant;
@@ -79,37 +79,37 @@ return external_potential;
 }
 
 vector<double> minimization (vector<double> density, vector<double> external_potential,double tollarance,double dx,double b){
-double old = 1;
+double old = 1000;
 float step = 0.1;
-for (int i =0;i<500;i++){
-    double free_energy =F_ideal(density, dx) + F_external( density, external_potential, dx);
-    double diff = free_energy - old;
-    if (diff <= tollarance){
-        printf("tollarance has been achived");
-        break;
-    }
+    for (int i =0;i<1000;i++){
+        double free_energy =F_ideal(density, dx) + F_external( density, external_potential, dx);
+        double diff =   old-free_energy;
+        if (diff <= tollarance){
+            printf("tollarance has been achived");
+            break;
+        }
 
-    else
-        {
-        old = free_energy;
-        printf("iteration %d with free energy %d \n",i,free_energy);
-        vector<double> grad_id = derivative_F_id (density, b);
-        vector<double> grad_ext = derivative_F_ext (external_potential);
-        for (int i = 0; i < density.size(); i++) {
-            density[i] -= step * (grad_id[i] + grad_ext[i]);
-            if (density[i]<=0){
-                density[i]=0.001;}
+        else
+            {
+            old = free_energy;
+            printf("iteration %d with free energy %f \n",i,free_energy);
+            vector<double> grad_id = derivative_F_id (density, b);
+            vector<double> grad_ext = derivative_F_ext (external_potential);
+            for (int i = 0; i < density.size(); i++) {
+                density[i] -= step * (grad_id[i] + grad_ext[i]);
+                if (density[i]<=0){
+                    density[i]=0.001;}
+            }
         }
     }
-
-    return density;
+return density;
 }
 
-}
 
 int main (){
     double  epsilon=1.8;
     double sigma=2.7;
+    double tollarance = 1e-6;
     int grid_points = 1000;
     //to find the difference between two grid points 
     double grid_max = 15;
@@ -118,24 +118,31 @@ int main (){
     for (double x = 0.0; x <= grid_max; x += dx) {
         grid.push_back(x); 
     }
-    printf("the grid size is %d \n", grid.size());
+    printf("the grid size is %d \n", (int)grid.size());
 
     //the density (with initial guess 1)
     vector<double> density;
     for (double x = 0.0; x <= grid_max; x += dx) {
         density.push_back(1); 
     }
-    printf("the dennsity size is %d \n", density.size());
+    printf("the dennsity size is %d \n", (int)density.size());
     //now we set the external potenetial with 1 and the origin
     vector<double> external_potential;
     external_potential.push_back(100);
-    for (double i = 1; i <= grid_points; i ++) {
+    for (double i = 1; i < grid_points; i ++) {
         double lj_i = lennard_johns(sigma, epsilon, 0,i,dx);
         external_potential.push_back(lj_i); 
     }
-    printf("the ext potential size is %d \n", external_potential.size());
+    printf("the ext potential size is %d \n", (int)external_potential.size());
 
 
-    //
+    //now we minimize 
+    vector<double> result = minimization(density, external_potential, tollarance, dx, b);
+    //save data to a text file to be plotted later
+    ofstream outfile("density_output.txt");
+    for (size_t i = 0; i < grid.size(); i++) {
+        outfile << grid[i] << " " << result[i] << "\n";
+    }
+    outfile.close();
     return 0;
 }
